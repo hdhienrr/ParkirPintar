@@ -1,74 +1,107 @@
-
 pipeline {
     agent any
 
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
+    triggers {
+        githubPush()
+    }
+
     environment {
-        IMAGE_NAME = 'parkirpintar'
-        IMAGE_TAG = "${BUILD_NUMBER}"
+        DOCKERHUB_USER  = 'dockerhub'
+        IMAGE_NAME      = "${DOCKERHUB_USER}/parkirpintar"
+        IMAGE_TAG       = "${BUILD_NUMBER}"
+        CONTAINER_NAME  = 'parkirpintar-app'
+        APP_PORT        = '8081'
+        // ID credential di Jenkins (isi token/password di Jenkins, bukan di sini)
+        DOCKERHUB_CRED  = 'dockerhub-credentials'
+        ENV_FILE_CRED   = 'parkirpintar-env'
     }
 
     stages {
-
         stage('Checkout') {
             steps {
                 echo 'Mengambil source code dari GitHub'
                 checkout scm
-            }
-        }
-
-        stage('Code Validation') {
-            steps {
-                echo 'Memvalidasi struktur proyek'
-
                 bat 'if not exist Dockerfile exit /b 1'
-                bat 'dir'
             }
         }
 
-        stage('Build Docker Image') {
+        stage('Test') {
             steps {
-                echo 'Building Docker Image'
-
-                bat 'docker build -t %IMAGE_NAME%:%IMAGE_TAG% .'
+                echo 'Menjalankan unit test (output JUnit XML)'
+                bat '''
+                    if not exist build\\test-results mkdir build\\test-results
+                    docker run --rm -v "%WORKSPACE%":/app -w /app composer:2 sh -c "composer install --no-interaction --prefer-dist --no-progress && cp -n .env.example .env && php artisan key:generate && vendor/bin/phpunit --log-junit build/test-results/junit.xml"
+                '''
             }
         }
 
-        stage('Testing') {
+        stage('Build Image') {
             steps {
-                echo 'Memeriksa hasil Docker Build'
+                echo "Building image ${IMAGE_NAME}:${IMAGE_TAG}"
+                bat 'docker build -t %IMAGE_NAME%:%IMAGE_TAG% -t %IMAGE_NAME%:latest .'
+            }
+        }
 
-                bat 'docker image inspect %IMAGE_NAME%:%IMAGE_TAG%'
+        stage('Push Image') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: env.DOCKERHUB_CRED,
+                                                    usernameVariable: 'DH_USER',
+                                                    passwordVariable: 'DH_PASS')]) {
+                    bat '''
+                        echo %DH_PASS%| docker login -u %DH_USER% --password-stdin
+                        docker push %IMAGE_NAME%:%IMAGE_TAG%
+                        docker push %IMAGE_NAME%:latest
+                        docker logout
+                    '''
+                }
             }
         }
 
         stage('Deploy') {
             steps {
-                echo 'Menyiapkan deployment ParkirPintar'
-
-                // Perintah deploy
+                withCredentials([file(credentialsId: env.ENV_FILE_CRED, variable: 'ENV_FILE')]) {
+                    bat '''
+                        docker rm -f %CONTAINER_NAME% 2>nul
+                        docker run -d --name %CONTAINER_NAME% -p %APP_PORT%:80 --env-file "%ENV_FILE%" %IMAGE_NAME%:%IMAGE_TAG%
+                    '''
+                }
             }
         }
 
-        stage('Post Deployment Verification') {
+        stage('Smoke Test') {
             steps {
-                echo 'Memverifikasi aplikasi'
-                
-                // Health check
+                script {
+                    def code = ''
+                    for (int i = 0; i < 12; i++) {
+                        code = bat(returnStdout: true,
+                                    script: '@curl.exe -s -o NUL -w "%%{http_code}" http://localhost:%APP_PORT%/health || exit /b 0').trim()
+                        echo "Percobaan ${i + 1}: /health -> '${code}'"
+                        if (code == '200') { break }
+                        sleep 5
+                    }
+                    if (code != '200') {
+                        error "Smoke test gagal: /health mengembalikan '${code}', bukan 200"
+                    }
+                }
             }
         }
     }
 
     post {
-        success {
-            echo 'ParkirPintar CI/CD berhasil!'
-        }
-
-        failure {
-            echo 'ParkirPintar CI/CD mengalami kegagalan!'
-        }
-
         always {
+            junit testResults: 'build/test-results/junit.xml', allowEmptyResults: true
             echo 'Pipeline execution selesai.'
+        }
+        success {
+            echo "RINGKASAN: SUCCESS - build #${BUILD_NUMBER}, image ${IMAGE_NAME}:${IMAGE_TAG} dan :latest ter-deploy"
+        }
+        failure {
+            echo "RINGKASAN: FAILURE - build #${BUILD_NUMBER} gagal, cek stage yang merah di log"
         }
     }
 }
