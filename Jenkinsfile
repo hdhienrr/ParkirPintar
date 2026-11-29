@@ -34,9 +34,13 @@ pipeline {
         stage('Test') {
             steps {
                 echo 'Menjalankan unit test (output JUnit XML) dengan MySQL sementara'
+                retry(3) {
+                    bat 'docker pull mysql:8.0'
+                    bat 'docker pull php:8.4-cli'
+                }
                 withCredentials([usernamePassword(credentialsId: env.TEST_DB_CRED,
-                                                    usernameVariable: 'TEST_DB_USER',
-                                                    passwordVariable: 'TEST_DB_PASS')]) {
+                                                usernameVariable: 'TEST_DB_USER',
+                                                passwordVariable: 'TEST_DB_PASS')]) {
                     bat '''
                         if not exist build\\test-results mkdir build\\test-results
                         docker rm -f %TEST_DB_CONTAINER% 2>nul
@@ -71,8 +75,8 @@ pipeline {
         stage('Push Image') {
             steps {
                 withCredentials([usernamePassword(credentialsId: env.DOCKERHUB_CRED,
-                                                    usernameVariable: 'DH_USER',
-                                                    passwordVariable: 'DH_PASS')]) {
+                                                usernameVariable: 'DH_USER',
+                                                passwordVariable: 'DH_PASS')]) {
                     bat '''
                         echo %DH_PASS%| docker login -u %DH_USER% --password-stdin
                         docker push %IMAGE_NAME%:%IMAGE_TAG%
