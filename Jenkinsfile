@@ -5,20 +5,21 @@ pipeline {
         timestamps()
         disableConcurrentBuilds()
     }
-
     triggers {
         githubPush()
     }
 
     environment {
-        DOCKERHUB_USER  = 'dockerhub'
+        DOCKERHUB_USER  = 'GANTI_USERNAME_DOCKERHUB'
         IMAGE_NAME      = "${DOCKERHUB_USER}/parkirpintar"
         IMAGE_TAG       = "${BUILD_NUMBER}"
         CONTAINER_NAME  = 'parkirpintar-app'
         APP_PORT        = '8081'
-        // ID credential di Jenkins (isi token/password di Jenkins, bukan di sini)
         DOCKERHUB_CRED  = 'dockerhub-credentials'
         ENV_FILE_CRED   = 'parkirpintar-env'
+        TEST_DB_CRED      = 'parkirpintar-test-db'
+        TEST_DB_CONTAINER = 'parkirpintar-test-db'
+        TEST_NET          = 'parkirpintar-test-net'
     }
 
     stages {
@@ -32,11 +33,31 @@ pipeline {
 
         stage('Test') {
             steps {
-                echo 'Menjalankan unit test (output JUnit XML)'
-                bat '''
-                    if not exist build\\test-results mkdir build\\test-results
-                    docker run --rm -v "%WORKSPACE%":/app -w /app composer:2 sh -c "composer install --no-interaction --prefer-dist --no-progress && cp -n .env.example .env && php artisan key:generate && vendor/bin/phpunit --log-junit build/test-results/junit.xml"
-                '''
+                echo 'Menjalankan unit test (output JUnit XML) dengan MySQL sementara'
+                withCredentials([usernamePassword(credentialsId: env.TEST_DB_CRED,
+                                                    usernameVariable: 'TEST_DB_USER',
+                                                    passwordVariable: 'TEST_DB_PASS')]) {
+                    bat '''
+                        if not exist build\\test-results mkdir build\\test-results
+                        docker rm -f %TEST_DB_CONTAINER% 2>nul
+                        docker network rm %TEST_NET% 2>nul
+                        docker network create %TEST_NET%
+                        docker run -d --name %TEST_DB_CONTAINER% --network %TEST_NET% -e MYSQL_RANDOM_ROOT_PASSWORD=yes -e MYSQL_DATABASE=parkirpintar_test -e MYSQL_USER=%TEST_DB_USER% -e MYSQL_PASSWORD=%TEST_DB_PASS% mysql:8.0
+                    '''
+                    script {
+                        def ready = false
+                        for (int i = 0; i < 30 && !ready; i++) {
+                            def rc = bat(returnStatus: true,
+                                        script: '@docker exec %TEST_DB_CONTAINER% mysql -h127.0.0.1 -u%TEST_DB_USER% -p%TEST_DB_PASS% parkirpintar_test -e "SELECT 1" >nul 2>&1')
+                            ready = (rc == 0)
+                            if (!ready) { sleep 3 }
+                        }
+                        if (!ready) { error 'MySQL test tidak siap dalam waktu yang ditentukan' }
+                    }
+                    bat '''
+                        docker run --rm --network %TEST_NET% -v "%WORKSPACE%":/app -w /app -e DB_HOST=%TEST_DB_CONTAINER% -e DB_PORT=3306 -e DB_USERNAME=%TEST_DB_USER% -e DB_PASSWORD=%TEST_DB_PASS% php:8.4-cli sh -c "apt-get update -qq && apt-get install -y -qq git unzip curl libzip-dev >/dev/null && docker-php-ext-install -j2 pdo_mysql zip bcmath >/dev/null && curl -sS https://getcomposer.org/installer -o /tmp/cs.php && php /tmp/cs.php --quiet --install-dir=/usr/local/bin --filename=composer && composer install --no-interaction --prefer-dist --no-progress && cp -n .env.example .env && php artisan key:generate && vendor/bin/phpunit --log-junit build/test-results/junit.xml"
+                    '''
+                }
             }
         }
 
@@ -94,7 +115,14 @@ pipeline {
 
     post {
         always {
+            // Grafik tren test muncul di halaman job
             junit testResults: 'build/test-results/junit.xml', allowEmptyResults: true
+            // Hapus MySQL sementara agar tidak menumpuk
+            bat '''
+                docker rm -f %TEST_DB_CONTAINER% 2>nul
+                docker network rm %TEST_NET% 2>nul
+                exit /b 0
+            '''
             echo 'Pipeline execution selesai.'
         }
         success {
