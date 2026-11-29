@@ -6,7 +6,6 @@ pipeline {
         disableConcurrentBuilds()
     }
 
-    // Dipicu otomatis oleh GitHub webhook (payload URL: <ngrok>/github-webhook/)
     triggers {
         githubPush()
     }
@@ -17,11 +16,9 @@ pipeline {
         IMAGE_TAG       = "${BUILD_NUMBER}"
         CONTAINER_NAME  = 'parkirpintar-app'
         APP_PORT        = '8081'
-        // ID credential di Jenkins (isi token/password di Jenkins, bukan di sini)
         DOCKERHUB_CRED  = 'dockerhub-credentials'
-        ENV_FILE_CRED   = 'parkirpintar-env'   // Secret file berisi isi .env production
-        // Database sementara untuk stage Test (MySQL, nama DB dikunci di phpunit.xml)
-        TEST_DB_CRED      = 'parkirpintar-test-db'   // Username with password untuk user MySQL test
+        ENV_FILE_CRED   = 'parkirpintar-env'
+        TEST_DB_CRED      = 'parkirpintar-test-db'
         TEST_DB_CONTAINER = 'parkirpintar-test-db'
         TEST_NET          = 'parkirpintar-test-net'
     }
@@ -38,15 +35,14 @@ pipeline {
         stage('Test') {
             steps {
                 echo 'Menjalankan unit test (output JUnit XML) dengan MySQL sementara'
-                // Tarik image dulu dengan retry, karena koneksi ke Docker Hub bisa putus di tengah jalan
                 retry(3) {
                     bat 'docker pull mysql:8.0'
                     bat 'docker pull php:8.4-cli'
                     bat 'docker pull composer:2'
                 }
                 withCredentials([usernamePassword(credentialsId: env.TEST_DB_CRED,
-                                                  usernameVariable: 'TEST_DB_USER',
-                                                  passwordVariable: 'TEST_DB_PASS')]) {
+                                                usernameVariable: 'TEST_DB_USER',
+                                                passwordVariable: 'TEST_DB_PASS')]) {
                     bat '''
                         if not exist build\\test-results mkdir build\\test-results
                         docker rm -f %TEST_DB_CONTAINER% 2>nul
@@ -55,11 +51,10 @@ pipeline {
                         docker run -d --name %TEST_DB_CONTAINER% --network %TEST_NET% -e MYSQL_RANDOM_ROOT_PASSWORD=yes -e MYSQL_DATABASE=parkirpintar_test -e MYSQL_USER=%TEST_DB_USER% -e MYSQL_PASSWORD=%TEST_DB_PASS% mysql:8.0
                     '''
                     script {
-                        // Tunggu sampai user test bisa login ke parkirpintar_test
                         def ready = false
                         for (int i = 0; i < 30 && !ready; i++) {
                             def rc = bat(returnStatus: true,
-                                         script: '@docker exec %TEST_DB_CONTAINER% mysql -h127.0.0.1 -u%TEST_DB_USER% -p%TEST_DB_PASS% parkirpintar_test -e "SELECT 1" >nul 2>&1')
+                                        script: '@docker exec %TEST_DB_CONTAINER% mysql -h127.0.0.1 -u%TEST_DB_USER% -p%TEST_DB_PASS% parkirpintar_test -e "SELECT 1" >nul 2>&1')
                             ready = (rc == 0)
                             if (!ready) { sleep 3 }
                         }
@@ -83,8 +78,8 @@ pipeline {
         stage('Push Image') {
             steps {
                 withCredentials([usernamePassword(credentialsId: env.DOCKERHUB_CRED,
-                                                  usernameVariable: 'DH_USER',
-                                                  passwordVariable: 'DH_PASS')]) {
+                                                usernameVariable: 'DH_USER',
+                                                passwordVariable: 'DH_PASS')]) {
                     bat '''
                         echo %DH_PASS%| docker login -u %DH_USER% --password-stdin
                         docker push %IMAGE_NAME%:%IMAGE_TAG%
@@ -112,7 +107,7 @@ pipeline {
                     def code = ''
                     for (int i = 0; i < 12; i++) {
                         code = bat(returnStdout: true,
-                                   script: '@curl.exe -s -o NUL -w "%%{http_code}" http://localhost:%APP_PORT%/health || exit /b 0').trim()
+                                    script: '@curl.exe -s -o NUL -w "%%{http_code}" http://localhost:%APP_PORT%/health || exit /b 0').trim()
                         echo "Percobaan ${i + 1}: /health -> '${code}'"
                         if (code == '200') { break }
                         sleep 5
