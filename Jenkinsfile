@@ -5,12 +5,14 @@ pipeline {
         timestamps()
         disableConcurrentBuilds()
     }
+
+    // Dipicu otomatis oleh GitHub webhook (payload URL: <ngrok>/github-webhook/)
     triggers {
         githubPush()
     }
 
     environment {
-        DOCKERHUB_USER  = 'GANTI_USERNAME_DOCKERHUB'
+        DOCKERHUB_USER  = 'dockerhad'
         IMAGE_NAME      = "${DOCKERHUB_USER}/parkirpintar"
         IMAGE_TAG       = "${BUILD_NUMBER}"
         CONTAINER_NAME  = 'parkirpintar-app'
@@ -37,6 +39,7 @@ pipeline {
                 retry(3) {
                     bat 'docker pull mysql:8.0'
                     bat 'docker pull php:8.4-cli'
+                    bat 'docker pull composer:2'
                 }
                 withCredentials([usernamePassword(credentialsId: env.TEST_DB_CRED,
                                                 usernameVariable: 'TEST_DB_USER',
@@ -49,6 +52,7 @@ pipeline {
                         docker run -d --name %TEST_DB_CONTAINER% --network %TEST_NET% -e MYSQL_RANDOM_ROOT_PASSWORD=yes -e MYSQL_DATABASE=parkirpintar_test -e MYSQL_USER=%TEST_DB_USER% -e MYSQL_PASSWORD=%TEST_DB_PASS% mysql:8.0
                     '''
                     script {
+                        // Tunggu sampai user test bisa login ke parkirpintar_test
                         def ready = false
                         for (int i = 0; i < 30 && !ready; i++) {
                             def rc = bat(returnStatus: true,
@@ -59,7 +63,8 @@ pipeline {
                         if (!ready) { error 'MySQL test tidak siap dalam waktu yang ditentukan' }
                     }
                     bat '''
-                        docker run --rm --network %TEST_NET% -v "%WORKSPACE%":/app -w /app -e DB_HOST=%TEST_DB_CONTAINER% -e DB_PORT=3306 -e DB_USERNAME=%TEST_DB_USER% -e DB_PASSWORD=%TEST_DB_PASS% php:8.4-cli sh -c "apt-get update -qq && apt-get install -y -qq git unzip curl libzip-dev >/dev/null && docker-php-ext-install -j2 pdo_mysql zip bcmath >/dev/null && curl -sS https://getcomposer.org/installer -o /tmp/cs.php && php /tmp/cs.php --quiet --install-dir=/usr/local/bin --filename=composer && composer install --no-interaction --prefer-dist --no-progress && cp -n .env.example .env && php artisan key:generate && vendor/bin/phpunit --log-junit build/test-results/junit.xml"
+                        docker run --rm --dns 8.8.8.8 --dns 1.1.1.1 -v "%WORKSPACE%":/app -w /app composer:2 install --no-interaction --prefer-dist --no-progress --no-scripts --ignore-platform-reqs
+                        docker run --rm --dns 8.8.8.8 --dns 1.1.1.1 --network %TEST_NET% -v "%WORKSPACE%":/app -w /app -e DB_HOST=%TEST_DB_CONTAINER% -e DB_PORT=3306 -e DB_USERNAME=%TEST_DB_USER% -e DB_PASSWORD=%TEST_DB_PASS% php:8.4-cli sh -c "apt-get update -qq && apt-get install -y -qq libzip-dev >/dev/null && docker-php-ext-install -j2 pdo_mysql zip bcmath >/dev/null && cp -n .env.example .env && php artisan package:discover --ansi && php artisan key:generate && vendor/bin/phpunit --log-junit build/test-results/junit.xml"
                     '''
                 }
             }
@@ -119,9 +124,7 @@ pipeline {
 
     post {
         always {
-            // Grafik tren test muncul di halaman job
             junit testResults: 'build/test-results/junit.xml', allowEmptyResults: true
-            // Hapus MySQL sementara agar tidak menumpuk
             bat '''
                 docker rm -f %TEST_DB_CONTAINER% 2>nul
                 docker network rm %TEST_NET% 2>nul
