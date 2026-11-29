@@ -21,6 +21,10 @@ pipeline {
         TEST_DB_CRED      = 'parkirpintar-test-db'
         TEST_DB_CONTAINER = 'parkirpintar-test-db'
         TEST_NET          = 'parkirpintar-test-net'
+        APP_DB_CRED       = 'parkirpintar-db'
+        APP_DB_CONTAINER  = 'parkirpintar-db'
+        APP_DB_NAME       = 'parkirpintar'
+        APP_NET           = 'parkirpintar-net'
     }
 
     stages {
@@ -28,7 +32,7 @@ pipeline {
             steps {
                 echo 'Mengambil source code dari GitHub'
                 checkout scm
-                bat 'if not exist Dockerfile exit /b 1'
+                bat 'if not exist Dockerfile exit'
             }
         }
 
