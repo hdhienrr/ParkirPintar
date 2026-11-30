@@ -7,7 +7,7 @@ use DateTimeInterface;
 
 class KalkulatorTarif
 {
-    public const MENIT_GRATIS = 15;
+    public const MENIT_GRATIS = 10;
 
     /**
      * @return array{durasi_menit: int, biaya: int}
