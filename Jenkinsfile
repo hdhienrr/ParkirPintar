@@ -32,7 +32,7 @@ pipeline {
             steps {
                 echo 'Mengambil source code dari GitHub'
                 checkout scm
-                bat 'if not exist Dockerfile exit'
+                bat 'if not exist Dockerfile exit /b 1'
             }
         }
 
@@ -62,7 +62,7 @@ pipeline {
                             ready = (rc == 0)
                             if (!ready) { sleep 3 }
                         }
-                        if (!ready) { error 'MySQL test tidak siap dalam waktu yang ditentukan' }
+                        if (!ready) { error 'MySQL test tidak siap' }
                     }
                     bat '''
                         docker run --rm --dns 8.8.8.8 --dns 1.1.1.1 -v "%WORKSPACE%":/app -w /app composer:2 install --no-interaction --prefer-dist --no-progress --no-scripts --ignore-platform-reqs
@@ -96,11 +96,30 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                withCredentials([file(credentialsId: env.ENV_FILE_CRED, variable: 'ENV_FILE')]) {
+                withCredentials([
+                    file(credentialsId: env.ENV_FILE_CRED, variable: 'ENV_FILE'),
+                    usernamePassword(credentialsId: env.APP_DB_CRED,
+                                    usernameVariable: 'APP_DB_USER',
+                                    passwordVariable: 'APP_DB_PASS')
+                ]) {
                     bat '''
+                        docker network create %APP_NET% 2>nul
+                        docker rm -f %APP_DB_CONTAINER% 2>nul
+                        docker run -d --name %APP_DB_CONTAINER% --network %APP_NET% -v parkirpintar-db-data:/var/lib/mysql -e MYSQL_RANDOM_ROOT_PASSWORD=yes -e MYSQL_DATABASE=%APP_DB_NAME% -e MYSQL_USER=%APP_DB_USER% -e MYSQL_PASSWORD=%APP_DB_PASS% mysql:8.0
                         docker rm -f %CONTAINER_NAME% 2>nul
-                        docker run -d --name %CONTAINER_NAME% -p %APP_PORT%:80 --env-file "%ENV_FILE%" %IMAGE_NAME%:%IMAGE_TAG%
+                        docker run -d --name %CONTAINER_NAME% --network %APP_NET% -p %APP_PORT%:80 --env-file "%ENV_FILE%" -e DB_HOST=%APP_DB_CONTAINER% -e DB_PORT=3306 -e DB_DATABASE=%APP_DB_NAME% -e DB_USERNAME=%APP_DB_USER% -e DB_PASSWORD=%APP_DB_PASS% %IMAGE_NAME%:%IMAGE_TAG%
                     '''
+                    script {
+                        def ready = false
+                        for (int i = 0; i < 40 && !ready; i++) {
+                            def rc = bat(returnStatus: true,
+                                        script: '@docker exec %APP_DB_CONTAINER% mysql -h127.0.0.1 -u%APP_DB_USER% -p%APP_DB_PASS% %APP_DB_NAME% -e "SELECT 1" >nul 2>&1')
+                            ready = (rc == 0)
+                            if (!ready) { sleep 3 }
+                        }
+                        if (!ready) { error 'MySQL aplikasi tidak siap' }
+                    }
+                    bat 'docker exec %CONTAINER_NAME% php artisan migrate --force'
                 }
             }
         }
