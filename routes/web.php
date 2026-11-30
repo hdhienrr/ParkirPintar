@@ -68,3 +68,5 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
     Route::get('/reports/occupancy', [LaporanController::class, 'okupansi'])->name('reports.occupancy');
     Route::get('/reports/revenue', [LaporanController::class, 'pendapatan'])->name('reports.revenue');
 });
+//healthcheck
+Route::get('/health', fn () => response()->json(['status' => 'ok']));
