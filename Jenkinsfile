@@ -55,7 +55,7 @@ pipeline {
                     bat 'docker pull composer:2'
                 }
                 withCredentials([usernamePassword(credentialsId: env.TEST_DB_CRED,
-                                                usernameVariable: 'TEST_DB',
+                                                usernameVariable: 'TEST_DB_USER',
                                                 passwordVariable: 'TEST_DB_PASS')]) 
                                                 
                                                 {
