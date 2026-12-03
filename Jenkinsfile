@@ -1,3 +1,8 @@
+def shouldDeploy() {
+    // Stage Build/Push/Deploy/Smoke jalan di main, atau saat sedang simulasi kegagalan
+    return (env.GIT_BRANCH == 'origin/main' || env.GIT_BRANCH == 'main') || params.SIMULATE_FAILURE != 'NONE'
+}
+
 pipeline {
     agent any
 
@@ -25,6 +30,11 @@ pipeline {
         APP_DB_CONTAINER  = 'parkirpintar-db'
         APP_DB_NAME       = 'parkirpintar'
         APP_NET           = 'parkirpintar-net'
+        SIMULATE_FAIL   = "${params.SIMULATE_FAILURE == 'TEST' ? 'true' : 'false'}"
+        DOCKERFILE_NAME = "${params.SIMULATE_FAILURE == 'BUILD' ? 'Dockerfile.rusak' : 'Dockerfile'}"
+        PUSH_REPO       = "${params.SIMULATE_FAILURE == 'PUSH' ? 'dockerhad/parkirpintar-salah' : 'dockerhad/parkirpintar'}"
+        MIGRATE_DB      = "${params.SIMULATE_FAILURE == 'DEPLOY' ? 'koneksi_tidak_ada' : 'mysql'}"
+        HEALTH_PATH     = "${params.SIMULATE_FAILURE == 'SMOKE' ? '/health-rusak' : '/health'}"
     }
 
     stages {
@@ -45,8 +55,10 @@ pipeline {
                     bat 'docker pull composer:2'
                 }
                 withCredentials([usernamePassword(credentialsId: env.TEST_DB_CRED,
-                                                usernameVariable: 'TEST_DB_USER',
-                                                passwordVariable: 'TEST_DB_PASS')]) {
+                                                usernameVariable: 'TEST_DB',
+                                                passwordVariable: 'TEST_DB_PASS')]) 
+                                                
+                                                {
                     bat '''
                         if not exist build\\test-results mkdir build\\test-results
                         docker rm -f %TEST_DB_CONTAINER% 2>nul
