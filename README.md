@@ -32,3 +32,7 @@ ParkirPintar merupakan aplikasi manajemen parkir yang dirancang untuk membantu p
 - Tarif motor/mobil, pembulatan jam ke atas, tarif maksimal harian
 - 15 menit pertama gratis
 - Check-in ditolak jika area penuh atau plat masih di dalam
+
+
+
+trigger
