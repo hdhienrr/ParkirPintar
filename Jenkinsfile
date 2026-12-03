@@ -45,8 +45,10 @@ pipeline {
                     bat 'docker pull composer:2'
                 }
                 withCredentials([usernamePassword(credentialsId: env.TEST_DB_CRED,
-                                                usernameVariable: 'TEST_DB_USER',
-                                                passwordVariable: 'TEST_DB_PASS')]) {
+                                                usernameVariable: 'TEST_DB',
+                                                passwordVariable: 'TEST_DB_PASS')]) 
+                                                
+                                                {
                     bat '''
                         if not exist build\\test-results mkdir build\\test-results
                         docker rm -f %TEST_DB_CONTAINER% 2>nul
