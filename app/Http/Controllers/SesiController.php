@@ -23,7 +23,16 @@ class SesiController extends Controller
         // Session baru setelah masuk, supaya ID session lama tidak bisa dipakai orang lain.
         $request->session()->regenerate();
 
-        return redirect()->intended(self::halamanAwal($request->user()));
+        $user = $request->user();
+
+        // Admin selalu ke halaman awalnya: tujuan sebelum masuk bisa berupa halaman khusus user (403).
+        if ($user->adalahAdmin()) {
+            $request->session()->forget('url.intended');
+
+            return redirect()->to(self::halamanAwal($user));
+        }
+
+        return redirect()->intended(self::halamanAwal($user));
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -38,6 +47,6 @@ class SesiController extends Controller
 
     public static function halamanAwal(User $user): string
     {
-        return $user->adalahAdmin() ? route('admin.booking.index') : route('booking.create');
+        return $user->adalahAdmin() ? route('reports.occupancy') : route('booking.create');
     }
 }

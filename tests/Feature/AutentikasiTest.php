@@ -72,12 +72,22 @@ class AutentikasiTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_admin_diarahkan_ke_halaman_semua_booking_setelah_masuk(): void
+    public function test_admin_diarahkan_ke_laporan_okupansi_setelah_masuk(): void
     {
         $admin = User::factory()->admin()->create(['password' => self::PASSWORD]);
 
         $this->post('/login', ['email' => $admin->email, 'password' => self::PASSWORD])
-            ->assertRedirect(route('admin.booking.index'));
+            ->assertRedirect(route('reports.occupancy'));
+    }
+
+    public function test_admin_tidak_dikembalikan_ke_halaman_user_setelah_masuk(): void
+    {
+        $admin = User::factory()->admin()->create(['password' => self::PASSWORD]);
+        $this->get('/booking/baru')->assertRedirect(route('login'));
+
+        $this->post('/login', ['email' => $admin->email, 'password' => self::PASSWORD])
+            ->assertRedirect(route('reports.occupancy'))
+            ->assertSessionMissing('url.intended');
     }
 
     public function test_masuk_dengan_password_salah_ditolak(): void
