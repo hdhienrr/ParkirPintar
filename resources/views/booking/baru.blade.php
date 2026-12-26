@@ -4,7 +4,7 @@
 @section('judul', 'Booking slot parkir')
 
 @section('aksi-judul')
-    <div class="legenda" aria-label="Keterangan status slot">
+    <div id="legenda" class="legenda" aria-label="Keterangan status slot">
         <span><i class="l-kosong" aria-hidden="true">✓</i>Bebas</span>
         <span><i class="l-terisi" aria-hidden="true">✕</i>Sudah dibooking</span>
         <span><i class="l-dipilih" aria-hidden="true">↓</i>Dipilih</span>
@@ -21,7 +21,7 @@
         data-jam-tutup="{{ $aturan['jam_tutup'] }}"
         data-slot-lama="{{ old('slot_id') }}"
     >
-        <section class="panel" aria-labelledby="judul-denah">
+        <section id="panel-denah" class="panel" aria-labelledby="judul-denah">
             <div class="panel-kepala">
                 <div id="tab-lantai" class="tab" role="tablist" aria-label="Pilih lantai"></div>
                 <h2 id="judul-denah" class="label" style="margin:0"><span id="ringkasan-lantai"></span></h2>
@@ -101,6 +101,8 @@
                         <span class="langkah-nomor">3</span>
                         <div>
                             <div class="langkah-judul">Pilih slot</div>
+                            {{-- Layar kecil: booking.js memindahkan keterangan warna dan denah ke sini. --}}
+                            <div id="wadah-denah" class="wadah-denah"></div>
                             <div id="info-slot" class="kotak-info">Klik slot bebas di denah.</div>
                         </div>
                     </div>
@@ -125,5 +127,5 @@
 
 @push('skrip')
     <script src="{{ asset('js/denah.js') }}?v=1" defer></script>
-    <script src="{{ asset('js/booking.js') }}?v=4" defer></script>
+    <script src="{{ asset('js/booking.js') }}?v=6" defer></script>
 @endpush
