@@ -748,6 +748,7 @@ tfoot tr + tr.baris-denda td { border-top: 0; }
 
 /* ---------- Landing ---------- */
 .hero {
+    overflow: clip; /* foto membesar saat animasi pembuka, jangan sampai melebarkan halaman */
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     min-height: clamp(560px, calc(100vh - 68px), 820px);
