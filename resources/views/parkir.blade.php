@@ -48,9 +48,11 @@
                     </h2>
                 </div>
                 <p class="petunjuk-geser" hidden><span aria-hidden="true">↔</span> Geser denah ke samping untuk melihat zona lain</p>
-                <div class="denah-gulir">
-                    <div id="denah" class="denah" aria-live="polite">
-                        <div class="denah-status">Memuat denah…</div>
+                <div class="geser">
+                    <div class="denah-gulir">
+                        <div id="denah" class="denah" aria-live="polite">
+                            <div class="denah-status">Memuat denah…</div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -125,6 +127,7 @@
 @endsection
 
 @push('skrip')
-    <script src="{{ asset('js/denah.js') }}?v=2" defer></script>
+    <script src="{{ asset('js/denah.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/geser.js') }}?v=1" defer></script>
     <script src="{{ asset('js/parkir.js') }}?v=10" defer></script>
 @endpush
