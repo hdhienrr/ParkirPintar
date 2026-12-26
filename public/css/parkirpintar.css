@@ -18,7 +18,7 @@
     --aksen: #8a6644;
     --pilih-bg: #f4e9da;
 
-    /* Hijau, merah, biru hanya untuk status slot di denah (aturan PRD bagian 13). */
+    /* Hijau, merah, biru hanya untuk status slot di denah. */
 
     --hijau: #1f9a5a;
     --hijau-bg: #e9f7ef;
@@ -1093,6 +1093,41 @@ html:active-view-transition-type(dari-akun)::view-transition-old(foto-gedung):on
 }
 @media (max-width: 760px) {
     .menu-utama { padding: 8px 16px 16px; }
+}
+
+/* ---------- Kerapian layar kecil ---------- */
+/* Tombol, tab, dan isian cukup besar untuk jari. Isian 16px supaya iPhone tidak memperbesar halaman otomatis.
+   Hanya untuk layar: karcis dan struk yang dicetak tidak ikut berubah. */
+@media screen and (max-width: 1100px) {
+    .tombol, .tab a, .tab button, .daftar-checkin button, .pilih-jenis-opsi span { min-height: 44px; }
+    .tombol-kecil { padding: 5px 16px; font-size: 13px; }
+    .pilih-jenis-opsi span { display: grid; place-items: center; }
+    .isian input, .isian select { min-height: 44px; font-size: 16px; }
+    .statistik { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    .tombol-mata { right: 1px; width: 44px; height: 44px; }
+}
+@media screen and (max-width: 600px) {
+    .statistik { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .statistik > div { padding: 14px; }
+    .statistik > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .statistik strong { font-size: 18px; }
+
+    /* Bukti booking dan karcis: tombol sebaris, dibagi rata selebar layar. */
+    .aksi-cetak { flex-wrap: wrap; width: 100%; }
+    .aksi-cetak > * { flex: 1 1 auto; }
+    .aksi-cetak .tombol { padding: 0 12px; white-space: nowrap; }
+    .aksi-cetak form .tombol { width: 100%; }
+
+    /* Booking saya: Plat, Lantai, dan Slot masing-masing satu baris. */
+    .rincian-baris { grid-template-columns: auto minmax(0, 1fr); }
+    .rincian-baris dd { text-align: right; }
+    .kartu-booking-aksi { flex-wrap: wrap; }
+    .kartu-booking-aksi > * { flex: 1 1 auto; }
+    .kartu-booking-aksi .tombol { white-space: nowrap; }
+    .kartu-booking-aksi form .tombol { width: 100%; }
+
+    .akun-kotak .isian-ganda { grid-template-columns: minmax(0, 1fr); }
+    .filter-baris .isian input, .filter-baris .isian select { padding: 10px; }
 }
 @keyframes menu-turun { from { opacity: 0; transform: translateY(-8px); } }
 
