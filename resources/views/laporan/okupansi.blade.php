@@ -26,7 +26,7 @@
             <h2>Okupansi per area</h2>
             <span class="label" style="margin:0">Per {{ now()->format('d M Y H:i') }}</span>
         </div>
-        <div class="tabel-bungkus">
+        <div class="tabel-bungkus tabel-geser">
             <table>
                 <thead>
                 <tr>

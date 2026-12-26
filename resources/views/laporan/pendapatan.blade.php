@@ -23,7 +23,7 @@
     <section class="panel">
         <div class="panel-kepala">
             <h2>Pendapatan per hari</h2>
-            <form method="GET" action="{{ route('reports.revenue') }}" class="tab" style="align-items:flex-end; gap:8px">
+            <form method="GET" action="{{ route('reports.revenue') }}" class="tab filter-baris">
                 <div class="isian">
                     <label for="dari">Dari</label>
                     <input id="dari" name="dari" type="date" value="{{ $dari }}">
@@ -35,7 +35,7 @@
                 <button class="tombol">Terapkan</button>
             </form>
         </div>
-        <div class="tabel-bungkus">
+        <div class="tabel-bungkus tabel-geser">
             <table>
                 <thead>
                 <tr>
@@ -87,7 +87,7 @@
                 <h2>Denda per hari</h2>
                 <span class="label" style="margin:0">Tidak termasuk pendapatan parkir</span>
             </div>
-            <div class="tabel-bungkus">
+            <div class="tabel-bungkus tabel-geser">
                 <table>
                     <thead>
                     <tr>
