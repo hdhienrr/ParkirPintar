@@ -26,6 +26,7 @@
                 <div id="tab-lantai" class="tab" role="tablist" aria-label="Pilih lantai"></div>
                 <h2 id="judul-denah" class="label" style="margin:0"><span id="ringkasan-lantai"></span></h2>
             </div>
+            <p class="petunjuk-geser" hidden><span aria-hidden="true">↔</span> Geser denah ke samping untuk melihat zona lain</p>
             <div class="denah-gulir">
                 <div id="denah" class="denah" aria-live="polite">
                     <div class="denah-status">Pilih jenis kendaraan (Mobil atau Motor) di samping untuk melihat denah.</div>
@@ -126,6 +127,6 @@
 @endsection
 
 @push('skrip')
-    <script src="{{ asset('js/denah.js') }}?v=1" defer></script>
+    <script src="{{ asset('js/denah.js') }}?v=2" defer></script>
     <script src="{{ asset('js/booking.js') }}?v=6" defer></script>
 @endpush

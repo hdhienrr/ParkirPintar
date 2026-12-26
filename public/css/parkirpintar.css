@@ -404,6 +404,7 @@ tfoot td { border-top: 1px solid var(--garis); border-bottom: 0; font-weight: 70
 /* ---------- Denah ---------- */
 .denah-gulir { overflow: auto; padding: 12px; }
 .denah { width: max-content; margin: 0 auto; }
+.petunjuk-geser { display: none; }
 .denah-status { padding: 48px; color: var(--redup); text-align: center; }
 
 .lantai {
@@ -617,10 +618,10 @@ tbody tr.baris-merah td { background: var(--merah-bg); }
     .tabel-kartu tbody tr .kosong-data { padding: 24px 0; text-align: center; }
 }
 
-/* Tabel laporan di layar kecil: gradasi di tepi selama masih ada isi ke arah itu.
+/* Tabel laporan dan denah di layar kecil: gradasi di tepi selama masih ada isi ke arah itu.
    Lapisan putih ikut bergeser bersama isi (local) dan menutup gradasi saat tepinya sudah tercapai. */
 @media (max-width: 1100px) {
-    .tabel-geser {
+    .tabel-geser, .denah-gulir {
         isolation: isolate;
         background:
             linear-gradient(to right, var(--panel) 40%, transparent) left / 48px 100% no-repeat local,
@@ -630,7 +631,8 @@ tbody tr.baris-merah td { background: var(--merah-bg); }
             var(--panel);
     }
     /* Latar sel dikalikan dengan latar bungkus, supaya gradasi tetap terlihat di baris judul dan total. */
-    .tabel-geser table { mix-blend-mode: multiply; }
+    .tabel-geser table, .denah-gulir .denah { mix-blend-mode: multiply; }
+    .petunjuk-geser { display: flex; gap: 8px; align-items: center; margin: 0; padding: 12px 20px 0; color: var(--redup); font-size: 13px; }
 }
 
 /* Formulir filter di HP: dua isian sama lebar, tombol di bawahnya. */

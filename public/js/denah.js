@@ -123,5 +123,14 @@ window.Denah = (function () {
         wadah.replaceChildren(kotak);
     }
 
+    // Petunjuk geser hanya tampil selama denah lebih lebar dari wadahnya. Diperiksa ulang setiap ukuran berubah.
+    for (const gulir of document.querySelectorAll('.denah-gulir')) {
+        const petunjuk = gulir.parentElement.querySelector('.petunjuk-geser');
+        if (!petunjuk) continue;
+        const pengamat = new ResizeObserver(() => { petunjuk.hidden = gulir.scrollWidth <= gulir.clientWidth; });
+        pengamat.observe(gulir);
+        pengamat.observe(gulir.querySelector('.denah'));
+    }
+
     return { gambar, teksAman, tampilkanPesan };
 })();
