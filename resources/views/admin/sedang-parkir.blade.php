@@ -19,49 +19,49 @@
         </div>
 
         <div class="tabel-bungkus">
-            <table>
-                <thead>
-                <tr>
-                    <th>Kode booking</th>
-                    <th>Plat</th>
-                    <th>Slot</th>
-                    <th>Masuk</th>
-                    <th>Booking sampai</th>
-                    <th class="kanan">Durasi</th>
-                    <th class="kanan">Perkiraan biaya</th>
-                    <th class="kanan">Aksi</th>
+            <table class="tabel-kartu" role="table">
+                <thead role="rowgroup">
+                <tr role="row">
+                    <th role="columnheader">Kode booking</th>
+                    <th role="columnheader">Plat</th>
+                    <th role="columnheader">Slot</th>
+                    <th role="columnheader">Masuk</th>
+                    <th role="columnheader">Booking sampai</th>
+                    <th role="columnheader" class="kanan">Durasi</th>
+                    <th role="columnheader" class="kanan">Perkiraan biaya</th>
+                    <th role="columnheader" class="kanan">Aksi</th>
                 </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                 @forelse ($daftar as $baris)
                     @php($k = $baris['kendaraan'])
-                    <tr @class(['baris-merah' => $baris['melewati_waktu']])>
-                        <td>
+                    <tr role="row" @class(['baris-merah' => $baris['melewati_waktu']])>
+                        <td role="cell" class="sel-judul">
                             @if ($k->booking)
                                 <a href="{{ route('booking.show', $k->booking) }}" class="mono">{{ $k->booking->kode_booking }}</a>
                             @else
                                 <span class="redup">tanpa booking</span>
                             @endif
                         </td>
-                        <td class="mono">{{ $k->plat }}</td>
-                        <td><span class="mono">{{ $k->slot->kode_slot }}</span> <span class="redup">{{ $k->slot->area->nama }}</span></td>
-                        <td class="angka">{{ Format::waktuSingkat($k->waktu_masuk) }}</td>
-                        <td class="angka">
+                        <td role="cell" data-label="Plat" class="mono">{{ $k->plat }}</td>
+                        <td role="cell" data-label="Slot"><span class="mono">{{ $k->slot->kode_slot }}</span> <span class="redup">{{ $k->slot->area->nama }}</span></td>
+                        <td role="cell" data-label="Masuk" class="angka">{{ Format::waktuSingkat($k->waktu_masuk) }}</td>
+                        <td role="cell" data-label="Booking sampai" class="angka">
                             {{ $k->booking ? Format::waktuSingkat($k->booking->waktu_selesai) : '-' }}
                             @if ($baris['melewati_waktu'])
                                 <span class="label-merah">Melewati waktu</span>
                             @endif
                         </td>
-                        <td class="kanan angka">{{ $baris['perkiraan'] ? Format::durasi($baris['perkiraan']['durasi_menit']) : '-' }}</td>
-                        <td class="kanan angka">{{ Format::rupiah($baris['perkiraan']['biaya'] ?? null) }}</td>
-                        <td class="kanan">
+                        <td role="cell" data-label="Durasi" class="kanan angka">{{ $baris['perkiraan'] ? Format::durasi($baris['perkiraan']['durasi_menit']) : '-' }}</td>
+                        <td role="cell" data-label="Perkiraan biaya" class="kanan angka">{{ Format::rupiah($baris['perkiraan']['biaya'] ?? null) }}</td>
+                        <td role="cell" class="sel-aksi kanan">
                             @if ($k->nomor_karcis)
                                 <a href="{{ route('karcis.show', $k) }}" class="tombol tombol-kecil">Karcis</a>
                             @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="kosong-data">Tidak ada kendaraan yang sedang parkir.</td></tr>
+                    <tr role="row"><td role="cell" colspan="8" class="kosong-data">Tidak ada kendaraan yang sedang parkir.</td></tr>
                 @endforelse
                 </tbody>
             </table>

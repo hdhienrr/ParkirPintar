@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/parkirpintar.css') }}?v=44">
+    <link rel="stylesheet" href="{{ asset('css/parkirpintar.css') }}?v=51">
     <script>
         // Transisi halaman hanya antara beranda/peraturan dan masuk/daftar. Halaman lain berpindah seperti biasa.
         // Dijalankan sebelum halaman pertama kali digambar.
@@ -40,35 +40,40 @@
         <span class="brand-logo" aria-hidden="true">P</span>
         <span>ParkirPintar</span>
     </a>
-    <nav class="nav" aria-label="Menu utama">
-        @php($rute = request()->route()?->getName() ?? '')
-        @php($jenisAktif = request()->route('jenis'))
-        <a href="{{ route('beranda') }}" @class(['aktif' => $rute === 'beranda'])>Beranda</a>
-        @can('booking')
-            <a href="{{ route('booking.create') }}" @class(['aktif' => $rute === 'booking.create'])>Booking</a>
-            <a href="{{ route('booking.index') }}" @class(['aktif' => in_array($rute, ['booking.index', 'booking.show'], true)])>Booking saya</a>
-        @endcan
-        @can('admin')
-            <a href="{{ route('parkir', 'mobil') }}" @class(['aktif' => $rute === 'parkir' && $jenisAktif === 'mobil'])>Parkir Mobil</a>
-            <a href="{{ route('parkir', 'motor') }}" @class(['aktif' => $rute === 'parkir' && $jenisAktif === 'motor'])>Parkir Motor</a>
-            <a href="{{ route('admin.booking.index') }}" @class(['aktif' => str_starts_with($rute, 'admin.booking.')])>Booking</a>
-            <a href="{{ route('areas.index') }}" @class(['aktif' => str_starts_with($rute, 'areas.')])>Area</a>
-            <a href="{{ route('reports.occupancy') }}" @class(['aktif' => str_starts_with($rute, 'reports.')])>Laporan</a>
-        @endcan
-        <a href="{{ route('peraturan') }}" @class(['aktif' => $rute === 'peraturan'])>Peraturan</a>
-    </nav>
-    <div class="topbar-kanan">
-        <span class="jam" id="jam" aria-label="Waktu sekarang">{{ now()->format('d M Y, H:i') }}</span>
-        @auth
-            <span class="nama-akun">{{ auth()->user()->name }}</span>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button class="tombol tombol-kecil">Keluar</button>
-            </form>
-        @else
-            <a href="{{ route('register') }}" @class(['tombol', 'tombol-kecil', 'tombol-utama' => $rute === 'login'])>Daftar</a>
-            <a href="{{ route('login') }}" @class(['tombol', 'tombol-kecil', 'tombol-utama' => $rute !== 'login'])>Masuk</a>
-        @endauth
+    <button type="button" class="tombol-menu" id="tombol-menu" aria-expanded="false" aria-controls="menu-utama" aria-label="Buka menu">
+        <span class="garis-menu" aria-hidden="true"></span>
+    </button>
+    <div class="menu-utama" id="menu-utama">
+        <nav class="nav" aria-label="Menu utama">
+            @php($rute = request()->route()?->getName() ?? '')
+            @php($jenisAktif = request()->route('jenis'))
+            <a href="{{ route('beranda') }}" @class(['aktif' => $rute === 'beranda'])>Beranda</a>
+            @can('booking')
+                <a href="{{ route('booking.create') }}" @class(['aktif' => $rute === 'booking.create'])>Booking</a>
+                <a href="{{ route('booking.index') }}" @class(['aktif' => in_array($rute, ['booking.index', 'booking.show'], true)])>Booking saya</a>
+            @endcan
+            @can('admin')
+                <a href="{{ route('parkir', 'mobil') }}" @class(['aktif' => $rute === 'parkir' && $jenisAktif === 'mobil'])>Parkir Mobil</a>
+                <a href="{{ route('parkir', 'motor') }}" @class(['aktif' => $rute === 'parkir' && $jenisAktif === 'motor'])>Parkir Motor</a>
+                <a href="{{ route('admin.booking.index') }}" @class(['aktif' => str_starts_with($rute, 'admin.booking.')])>Booking</a>
+                <a href="{{ route('areas.index') }}" @class(['aktif' => str_starts_with($rute, 'areas.')])>Area</a>
+                <a href="{{ route('reports.occupancy') }}" @class(['aktif' => str_starts_with($rute, 'reports.')])>Laporan</a>
+            @endcan
+            <a href="{{ route('peraturan') }}" @class(['aktif' => $rute === 'peraturan'])>Peraturan</a>
+        </nav>
+        <div class="topbar-kanan">
+            <span class="jam" id="jam" aria-label="Waktu sekarang">{{ now()->format('d M Y, H:i') }}</span>
+            @auth
+                <span class="nama-akun">{{ auth()->user()->name }}</span>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button class="tombol tombol-kecil">Keluar</button>
+                </form>
+            @else
+                <a href="{{ route('register') }}" @class(['tombol', 'tombol-kecil', 'tombol-utama' => $rute === 'login'])>Daftar</a>
+                <a href="{{ route('login') }}" @class(['tombol', 'tombol-kecil', 'tombol-utama' => $rute !== 'login'])>Masuk</a>
+            @endauth
+        </div>
     </div>
 </header>
 
@@ -103,6 +108,26 @@
         const cekGulir = () => topbar.classList.toggle('tergulir', window.scrollY > 10);
         window.addEventListener('scroll', cekGulir, { passive: true });
         cekGulir();
+
+        // Layar kecil: menu dibuka dengan tombol. Status buka hanya disimpan di aria-expanded, CSS mengikutinya.
+        const tombolMenu = document.getElementById('tombol-menu');
+        const menuTerbuka = () => tombolMenu.getAttribute('aria-expanded') === 'true';
+        const aturMenu = (buka) => {
+            tombolMenu.setAttribute('aria-expanded', String(buka));
+            tombolMenu.setAttribute('aria-label', buka ? 'Tutup menu' : 'Buka menu');
+        };
+        tombolMenu.addEventListener('click', () => aturMenu(!menuTerbuka()));
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || !menuTerbuka()) return;
+            aturMenu(false);
+            tombolMenu.focus();
+        });
+        document.addEventListener('click', (e) => {
+            if (menuTerbuka() && !topbar.contains(e.target)) aturMenu(false);
+        });
+        window.matchMedia('(min-width: 1101px)').addEventListener('change', () => aturMenu(false));
+        // Kembali lewat tombol back: halaman tidak muncul dengan menu masih terbuka.
+        window.addEventListener('pagehide', () => aturMenu(false));
     })();
 </script>
 @stack('skrip')

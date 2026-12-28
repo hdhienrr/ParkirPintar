@@ -24,7 +24,12 @@
         info: $('info-slot'),
         tombol: $('tombol-booking'),
         pesan: $('pesan'),
+        panelDenah: $('panel-denah'),
+        legenda: $('legenda'),
+        wadahDenah: $('wadah-denah'),
     };
+    const tempatLegenda = el.legenda.parentElement;
+    const layarKecil = window.matchMedia('(max-width: 1100px)');
 
     const keadaan = {
         area: [],
@@ -44,6 +49,17 @@
         return null;
     };
 
+    // Layar kecil: denah menjadi isi langkah 3, setelah data kendaraan dan jadwal. Layar lebar: di samping formulir.
+    function aturLetakDenah() {
+        if (layarKecil.matches) {
+            el.wadahDenah.append(el.legenda, el.panelDenah);
+        } else {
+            tempatLegenda.append(el.legenda);
+            akar.prepend(el.panelDenah);
+        }
+        perbaruiPanel();
+    }
+
     // Durasi yang membuat booking lewat jam tutup tidak bisa dipilih.
     function batasiDurasi() {
         const jam = Number(el.jam.value);
@@ -61,6 +77,12 @@
         perbaruiPanel();
     }
 
+    // Jenis atau jadwal diganti: pesan lama tidak berlaku lagi.
+    function gantiPilihan() {
+        Denah.tampilkanPesan(el.pesan, null);
+        muatKetersediaan();
+    }
+
     async function muatKetersediaan() {
         // Denah baru dimuat setelah jenis kendaraan dipilih.
         if (!jenis()) {
@@ -76,6 +98,7 @@
             durasi: el.durasi.value,
         });
 
+        el.wadahDenah.hidden = false;
         el.denah.innerHTML = '<div class="denah-status">Memuat slot yang bebas…</div>';
         try {
             const res = await fetch(`${akar.dataset.urlKetersediaan}?${query}`, { headers: { Accept: 'application/json' } });
@@ -87,7 +110,6 @@
             const pilihan = slotDipilih();
             if (!pilihan || pilihan.slot.status !== 'kosong') keadaan.dipilih = null;
             keadaan.areaId = slotDipilih()?.area.id ?? keadaan.area.find((a) => a.kosong > 0)?.id ?? keadaan.area[0]?.id ?? null;
-            Denah.tampilkanPesan(el.pesan, null);
             gambarTab();
             gambarDenah();
         } catch (err) {
@@ -97,7 +119,8 @@
             el.tab.replaceChildren();
             el.ringkasan.textContent = '';
             el.denah.innerHTML = '<div class="denah-status">Pilih jadwal lain untuk melihat slot.</div>';
-            Denah.tampilkanPesan(el.pesan, 'gagal', teksAman(err.message));
+            // Pesan penolakan dari server tidak ditimpa saat denah pertama kali dimuat.
+            if (!el.pesan.children.length) Denah.tampilkanPesan(el.pesan, 'gagal', teksAman(err.message));
         }
         perbaruiPanel();
     }
@@ -144,13 +167,16 @@
     function perbaruiPanel() {
         const pilihan = slotDipilih();
         el.slotId.value = pilihan ? pilihan.slot.id : '';
+        el.wadahDenah.hidden = !jenis();
 
         if (pilihan) {
             el.info.className = 'kotak-info terisi-pilihan';
             el.info.innerHTML = `<span class="mono">${teksAman(pilihan.slot.kode_slot)}</span> · ${teksAman(pilihan.area.nama)}`;
         } else {
             el.info.className = 'kotak-info';
-            el.info.textContent = 'Klik slot bebas di denah.';
+            el.info.textContent = layarKecil.matches && !jenis()
+                ? 'Pilih jenis kendaraan dulu untuk melihat denah.'
+                : 'Klik slot bebas di denah.';
         }
 
         const adaPlat = el.plat.value.trim().length > 0;
@@ -165,13 +191,16 @@
     for (const pilihan of el.pilihanJenis) {
         pilihan.addEventListener('change', () => {
             keadaan.dipilih = null;
-            muatKetersediaan();
+            gantiPilihan();
         });
     }
     for (const isian of [el.tanggal, el.jam, el.durasi]) {
-        isian.addEventListener('change', muatKetersediaan);
+        isian.addEventListener('change', gantiPilihan);
     }
     el.form.addEventListener('submit', () => { el.tombol.disabled = true; });
 
+    layarKecil.addEventListener('change', aturLetakDenah);
+
+    aturLetakDenah();
     muatKetersediaan();
 })();

@@ -26,36 +26,36 @@
                 <span class="label" style="margin:0">Satu area = satu lantai untuk satu jenis kendaraan</span>
             </div>
             <div class="tabel-bungkus">
-                <table>
-                    <thead>
-                    <tr>
-                        <th>Area</th>
-                        <th>Jenis</th>
-                        <th class="kanan">Lantai</th>
-                        <th class="kanan">Slot</th>
-                        <th class="kanan">Terisi</th>
-                        <th class="kanan">Kosong</th>
-                        <th>Okupansi</th>
-                        <th class="kanan">Aksi</th>
+                <table class="tabel-kartu" role="table">
+                    <thead role="rowgroup">
+                    <tr role="row">
+                        <th role="columnheader">Area</th>
+                        <th role="columnheader">Jenis</th>
+                        <th role="columnheader" class="kanan">Lantai</th>
+                        <th role="columnheader" class="kanan">Slot</th>
+                        <th role="columnheader" class="kanan">Terisi</th>
+                        <th role="columnheader" class="kanan">Kosong</th>
+                        <th role="columnheader">Okupansi</th>
+                        <th role="columnheader" class="kanan">Aksi</th>
                     </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                     @forelse ($area as $a)
                         @php($persen = Format::persen($a['terisi'], $a['total_slot']))
-                        <tr>
-                            <td>{{ $a['nama'] }}</td>
-                            <td><span class="lencana lencana-{{ $a['jenis'] }}">{{ $a['jenis'] }}</span></td>
-                            <td class="kanan angka">{{ $a['lantai'] }}</td>
-                            <td class="kanan angka">{{ $a['total_slot'] }}</td>
-                            <td class="kanan angka">{{ $a['terisi'] }}</td>
-                            <td class="kanan angka">{{ $a['kosong'] }}</td>
-                            <td>
+                        <tr role="row">
+                            <td role="cell" class="sel-judul">{{ $a['nama'] }}</td>
+                            <td role="cell" data-label="Jenis"><span class="lencana lencana-{{ $a['jenis'] }}">{{ $a['jenis'] }}</span></td>
+                            <td role="cell" data-label="Lantai" class="kanan angka">{{ $a['lantai'] }}</td>
+                            <td role="cell" data-label="Slot" class="kanan angka">{{ $a['total_slot'] }}</td>
+                            <td role="cell" data-label="Terisi" class="kanan angka">{{ $a['terisi'] }}</td>
+                            <td role="cell" data-label="Kosong" class="kanan angka">{{ $a['kosong'] }}</td>
+                            <td role="cell" data-label="Okupansi">
                                 <div class="bar" aria-label="Okupansi {{ $persen }} persen">
                                     <div class="bar-jalur"><div class="bar-isi" style="width: {{ $persen }}%"></div></div>
                                     <span>{{ $persen }}%</span>
                                 </div>
                             </td>
-                            <td>
+                            <td role="cell" class="sel-aksi">
                                 <div class="aksi-baris">
                                     <a class="tombol tombol-kecil" href="{{ route('parkir', ['jenis' => $a['jenis'], 'area' => $a['id']]) }}">Denah</a>
                                     <a class="tombol tombol-kecil" href="{{ route('areas.index', ['ubah' => $a['id']]) }}">Ubah</a>
@@ -68,7 +68,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="kosong-data">Belum ada area.</td></tr>
+                        <tr role="row"><td role="cell" colspan="8" class="kosong-data">Belum ada area.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
